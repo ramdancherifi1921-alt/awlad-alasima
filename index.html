@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>أولاد العاصمة – 100 مليار</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91b7c7;font-family:system-ui,-apple-system,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;top:env(safe-area-inset-top,10px);right:12px;left:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;color:white;text-shadow:0 2px 5px #000;font-weight:800}
+.panel{background:#101827bb;border:1px solid #ffffff33;border-radius:14px;padding:8px 12px;backdrop-filter:blur(6px);font-size:13px}
+#hint{position:fixed;top:70px;left:50%;transform:translateX(-50%);color:white;background:#101827bb;border-radius:12px;padding:7px 12px;font-size:12px;white-space:nowrap;pointer-events:none}
+#controls{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}
+#stick{width:118px;height:118px;border-radius:50%;background:#15223566;border:2px solid #ffffff88;position:relative;pointer-events:auto;touch-action:none}
+#nub{width:48px;height:48px;border-radius:50%;background:#ffffffbb;border:2px solid white;position:absolute;left:33px;top:33px;box-shadow:0 3px 12px #0005}
+#actions{display:flex;gap:10px;pointer-events:auto}
+.action{width:62px;height:62px;border-radius:50%;border:2px solid #ffffffaa;background:#17263acc;color:white;font-weight:800;font-size:12px;box-shadow:0 3px 12px #0005;touch-action:none}
+#toast{position:fixed;bottom:155px;left:50%;transform:translateX(-50%);background:#101827dd;color:white;border-radius:12px;padding:9px 14px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#6e9fb6,#e7b58b);color:#14202d;font-weight:900;font-size:18px;z-index:5}
+.small{font-size:10px;opacity:.8;font-weight:500}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="loading">جاري تجهيز باب الزوار…</div>
+<div id="hud">
+ <div class="panel">💣 القنبلة <div class="small">أولاد العاصمة</div></div>
+ <div class="panel">💰 0 دج <div class="small">قبل الـ100 مليار</div></div>
+</div>
+<div id="hint">استكشف الشارع — حرّك العصا للمشي</div>
+<div id="controls">
+ <div id="stick"><div id="nub"></div></div>
+ <div id="actions">
+  <button class="action" id="run">ركض</button>
+  <button class="action" id="wave">تحية</button>
+ </div>
+</div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+ const loading=document.getElementById('loading'), toast=document.getElementById('toast');
+ if(!window.THREE){loading.textContent='تعذر تحميل محرك 3D. تحقق من اتصال الإنترنت ثم أعد فتح الصفحة.';return;}
+ const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc2d2); scene.fog=new THREE.Fog(0x9bc2d2,38,125);
+ const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,220);
+ const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=false;
+ renderer.outputColorSpace=THREE.SRGBColorSpace; document.getElementById('game').appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xd9efff,0x6c5947,2));
+ const sun=new THREE.DirectionalLight(0xffe0b2,2.2); sun.position.set(-25,40,20); scene.add(sun);
+ const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.9});
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat(0x84947a));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;scene.add(ground);
+ function box(w,h,d,x,y,z,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);scene.add(m);return m;}
+ // Main avenue and sidewalks
+ box(18,.12,180,0,0,0,0x343b42); box(2,.16,180,-10,0,0,0xb6aa91);box(2,.16,180,10,0,0,0xb6aa91);
+ for(let z=-85;z<90;z+=10){box(.16,.025,4,0,.08,z,0xf5e8b9)}
+ // blocks/buildings
+ const colors=[0xd7c8ad,0xc7d0d1,0xe0d8c7,0xb9c4c5,0xd2bca5,0xc4c0b4];
+ for(let side of [-1,1]){
+  for(let i=0;i<12;i++){
+   let z=-78+i*14, w=8+(i%3)*2, h=7+(i%4)*2;
+   box(w,h,10,side*(13+w/2),h/2,z,colors[(i+(side===1?2:0))%colors.length]);
+   // roof edge
+   box(w+.15,.35,10.15,side*(13+w/2),h+.15,z,0x777b78);
+   for(let yy=2;yy<h-1;yy+=2.3)for(let xx=-w/2+1;xx<w/2-0.5;xx+=2.1){
+    box(.85,1.05,.08,side*(13+w/2)+xx,yy,z-5.06,0x5a7787);
+    box(.85,1.05,.08,side*(13+w/2)+xx,yy,z+5.06,0x5a7787);
+   }
+   box(w*.7,.7,.15,side*(13+w/2),1,z-5.12,0x6e5541);
+  }
+ }
+ // distant city silhouettes
+ for(let i=0;i<28;i++){let x=(Math.random()-.5)*100,z=-100-Math.random()*30,h=8+Math.random()*20;box(5,h,7,x,h/2,z,0x9aa8a8)}
+ // streetlights
+ for(let z=-75;z<85;z+=18)for(let s of [-1,1]){
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,5,6),mat(0x41484b));pole.position.set(s*9,2.5,z);scene.add(pole);
+  box(.9,.12,.25,s*8.65,5,z,0xf6df9b);
+ }
+ // cars parked
+ function car(x,z,color,rot=0){
+  const g=new THREE.Group(); const body=new THREE.Mesh(new THREE.BoxGeometry(2,0.75,4),mat(color));body.position.y=.65;g.add(body);
+  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.9),mat(0x9eb6c2));cabin.position.set(0,1.32,-.2);g.add(cabin);
+  for(let xx of [-.85,.85])for(let zz of [-1.25,1.25]){let wh=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.22,12),mat(0x17191b));wh.rotation.z=Math.PI/2;wh.position.set(xx,.38,zz);g.add(wh)}
+  g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);return g;
+ }
+ car(-5,-16,0xc52d27);car(5,-35,0xeeeeeb,Math.PI);car(-5,17,0x24558b);car(5,49,0xd4ad31,Math.PI);
+ // simple trees
+ for(let z=-70;z<80;z+=24)for(let s of [-1,1]){
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2.2,7),mat(0x725239));trunk.position.set(s*12,1.1,z);scene.add(trunk);
+  const crown=new THREE.Mesh(new THREE.SphereGeometry(1.5,8,7),mat(0x47734b));crown.position.set(s*12,3,z);scene.add(crown);
+ }
+ // player stylized character
+ const player=new THREE.Group();scene.add(player);
+ const skin=mat(0xb77b55), shirt=mat(0x202b3c), pants=mat(0x20242b), white=mat(0xe7e1d5);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.75,4,8),shirt);torso.position.y=1.35;player.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.31,12,10),skin);head.position.y=2.05;player.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.32,10,7,0,Math.PI*2,0,Math.PI/2),mat(0x171513));hair.position.y=2.16;player.add(hair);
+ for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.62,3,6),pants);leg.position.set(s*.2,.48,0);player.add(leg);let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.58,3,6),skin);arm.position.set(s*.53,1.35,0);arm.rotation.z=s*.12;player.add(arm)}
+ player.position.set(0,0,8);
+ // camera follows from behind
+ let yaw=0,moveX=0,moveY=0,running=false;
+ const stick=document.getElementById('stick'),nub=document.getElementById('nub');let active=false;
+ function setStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=38;if(len>max){dx=dx/len*max;dy=dy/len*max}moveX=dx/max;moveY=dy/max;nub.style.left=(33+dx)+'px';nub.style.top=(33+dy)+'px'}
+ stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);setStick(e)});
+ stick.addEventListener('pointermove',e=>{if(active)setStick(e)});
+ function reset(){active=false;moveX=moveY=0;nub.style.left='33px';nub.style.top='33px'}
+ stick.addEventListener('pointerup',reset);stick.addEventListener('pointercancel',reset);
+ document.getElementById('run').addEventListener('pointerdown',()=>running=true);
+ document.getElementById('run').addEventListener('pointerup',()=>running=false);
+ document.getElementById('run').addEventListener('pointercancel',()=>running=false);
+ function say(t){toast.textContent=t;toast.style.opacity=1;setTimeout(()=>toast.style.opacity=0,1600)}
+ document.getElementById('wave').onclick=()=>say('القنبلة يحيّي صحابه! 👋');
+ const clock=new THREE.Clock();
+ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
+  const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  let dir=new THREE.Vector3().addScaledVector(right,moveX).addScaledVector(forward,-moveY);
+  if(dir.length()>1)dir.normalize();
+  if(dir.lengthSq()>.001){player.position.addScaledVector(dir,dt*(running?8:4));player.rotation.y=Math.atan2(dir.x,dir.z)}
+  player.position.x=THREE.MathUtils.clamp(player.position.x,-7,7);
+  player.position.z=THREE.MathUtils.clamp(player.position.z,-85,85);
+  const target=new THREE.Vector3(player.position.x,1.4,player.position.z);
+  const desired=new THREE.Vector3(player.position.x,5.1,player.position.z+8.5);
+  camera.position.lerp(desired,.12);camera.lookAt(target);
+  renderer.render(scene,camera);
+ }
+ camera.position.set(0,5,16);camera.lookAt(0,1,8);animate();loading.style.display='none';
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script>
+</body></html>
